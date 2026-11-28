@@ -36,14 +36,18 @@ export abstract class Model {
         this._optimisers = [];
     }
 
-    // Create and run a simulation with the given sim and org configurations,
-    // and return the results over a pipe
+    /**
+     * Creates and runs a simulation with the given sim and org configurations and returns the result over a pipe.
+     * `onStep`, when given, is called after every clock tick with the tick number and the run's total ticks (for
+     * progress reporting; keep it cheap, it runs inside the simulation loop).
+     */
     run$(
         simConfigDTO: SimConfigDTO,
         randomStreamFactory: RandomStreamFactory,
         logger: Logger,
         calculationNodeId: string,
-        saveStateSpace: boolean = false
+        saveStateSpace: boolean = false,
+        onStep?: (clockTick: number, totalClockTicks: number) => void
     ): Observable<ResultDTO> {
         const startTime = new Date();
         const simulation = this.createSimulation(simConfigDTO, logger, randomStreamFactory);
@@ -51,10 +55,12 @@ export abstract class Model {
         // result is well defined independently of the step stream
         const organisation: Organisation = simulation.getOrganisation();
         let clockTicks: number = 0;
+        const totalClockTicks: number = simulation.getClockTicks();
         const copy = <T>(value: T): T => JSON.parse(JSON.stringify(value));
         return simulation.run$().pipe(
             map((runOutput: StepOutput) => {
                 clockTicks = runOutput.clockTick + 1;
+                if (onStep) onStep(runOutput.clockTick, totalClockTicks);
                 return {
                     clockTick: runOutput.clockTick,
                     board: runOutput.organisation.getBoard().getPlan().reporting,

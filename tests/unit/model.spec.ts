@@ -59,6 +59,12 @@ describe("Model", () => {
         expect(r.performance).toBe(r.reporting[0]);
     });
 
+    it("reports every clock tick with the total to an optional step callback", async () => {
+        const steps: [number, number][] = [];
+        await lastValueFrom(model.run$(simConfig(), RandomStreamFactory.seeded(1, 1), new Logger(), "node", false, (tick, total) => steps.push([tick, total])));
+        expect(steps).toEqual([0, 1, 2, 3, 4, 5, 6, 7].map((tick) => [tick, 8] as [number, number]));
+    });
+
     it("is reproducible from seeded streams and leaves the input untouched", async () => {
         const input = simConfig();
         const before = JSON.stringify(input);
