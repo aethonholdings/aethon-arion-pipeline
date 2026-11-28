@@ -6,6 +6,7 @@ export * from "./types/pipeline.types"; // types
 
 // interfaces
 export * from "./interfaces/dto.interfaces"; // core
+export * from "./interfaces/presentation.interfaces"; // labels and formats for summary views
 
 // constants
 export * from "./constants/pipeline.constants"; // constants
