@@ -24,12 +24,49 @@ export interface ParameterPresentation {
     values?: { [value: string]: string };
 }
 
+/** How a regression variable enters a model: as is, as log10 (for values spanning orders of magnitude), or by category. */
+export type RegressorTransform = "linear" | "log10" | "categorical";
+
+/** A variable the analyst's regression of design point outcomes uses (see ModelPresentation.regressors). */
+export interface RegressorPresentation {
+    /** Variable id: a parameter id, or a derived name such as "agents". */
+    id: string;
+    /** Name shown to people, e.g. "Judgment ÷ incentive gain". */
+    label: string;
+    description?: string;
+    transform: RegressorTransform;
+    /**
+     * In the multi-variable model by default (default true). False for variables that duplicate others (e.g. a count
+     * determined by structure parameters, or a gain already covered by a ratio and the other gain).
+     */
+    defaultInModel?: boolean;
+    /** The raw value (before the transform) from the configurator data and agent count; default: the parameter id's value. */
+    value?: (data: any, agentCount: number) => any;
+}
+
+/** What a model needs to give the most performance an org config could reach (see ModelPresentation.performanceCeiling). */
+export interface PerformanceCeilingInput {
+    data: any;
+    agentCount: number;
+    days: number;
+    clockTickSeconds: number;
+}
+
 export interface ModelPresentation {
     modelName: string;
     /** Name of the performance measure, e.g. "Operating profit". */
     performanceLabel: string;
     performanceUnit?: string;
     parameters: ParameterPresentation[];
+    /** The most performance an org config can reach, for comparing orgs of different sizes as a share of it; null when unknown. */
+    performanceCeiling?: (input: PerformanceCeilingInput) => number | null;
+    /** The variables a regression of design point outcomes uses, in display order. */
+    regressors?: RegressorPresentation[];
+}
+
+/** A regression variable's raw value (before its transform). */
+export function regressorValue(regressor: RegressorPresentation, data: any, agentCount: number): any {
+    return regressor.value ? regressor.value(data, agentCount) : parameterValue(data, regressor.id);
 }
 
 /** The value of a parameter id ("a.b.c") in nested data, or undefined. */

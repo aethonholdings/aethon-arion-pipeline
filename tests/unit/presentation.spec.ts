@@ -1,4 +1,4 @@
-import { formatParameter, parameterValue, ParameterPresentation } from "../../src/interfaces/presentation.interfaces";
+import { regressorValue, formatParameter, parameterValue, ParameterPresentation } from "../../src/interfaces/presentation.interfaces";
 
 describe("Parameter presentation", () => {
     it("reads nested parameter values by id", () => {
@@ -19,5 +19,14 @@ describe("Parameter presentation", () => {
         expect(formatParameter("teams", p("text"))).toBe("teams");
         expect(formatParameter(undefined, p("text"))).toBe("–");
         expect(formatParameter({ a: 1 })).toBe('{"a":1}');
+    });
+});
+
+describe("regressorValue", () => {
+    it("reads the parameter by default and a derived value when given", () => {
+        const data = { gains: { judgment: 3e-5, incentive: 1e-5 } };
+        expect(regressorValue({ id: "gains.judgment", label: "J", transform: "log10" }, data, 7)).toBe(3e-5);
+        expect(regressorValue({ id: "agents", label: "Agents", transform: "log10", value: (_d, n) => n }, data, 7)).toBe(7);
+        expect(regressorValue({ id: "ratio", label: "R", transform: "log10", value: (d) => d.gains.judgment / d.gains.incentive }, data, 7)).toBeCloseTo(3, 12);
     });
 });
